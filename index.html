@@ -1,0 +1,1080 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>GNREC Workers Attendance Portal</title>
+<style>
+  :root{
+    --bg:#f6f7f8; --surface:#ffffff; --surface-2:#eef2f1; --border:#e2e8e6;
+    --text:#0f1f1d; --muted:#64748b; --muted2:#94a3b8;
+    --accent:#0f766e; --accent-dark:#115e59; --accent-light:#ccfbf1;
+    --green:#16a34a; --green-bg:#dcfce7; --red:#dc2626; --red-bg:#fee2e2; --amber:#d97706; --amber-bg:#fef3c7;
+    --shadow:0 1px 3px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.04);
+    --radius:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0b1211; --surface:#131e1c; --surface-2:#1a2a27; --border:#243532; --text:#e6f0ee; --muted:#94a8a3; --accent:#2dd4bf; --accent-dark:#14b8a6; --accent-light:#134e4a; --green-bg:#14532d; --red-bg:#450a0a; --amber-bg:#451a03; --shadow:0 1px 3px rgba(0,0,0,.3); }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;-webkit-font-smoothing:antialiased}
+  button,[role="button"],select,input:not([type="checkbox"]){min-height:44px}
+  a{color:var(--accent)}
+  .wrap{max-width:1120px;margin:0 auto;padding:20px 16px 48px}
+  /* header */
+  .topbar{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;justify-content:space-between;padding:8px 0 18px}
+  .brand h1{font-size:32px;line-height:1;letter-spacing:-.03em;margin:0;font-weight:800}
+  .brand h1 span{color:var(--accent)}
+  .brand p{margin:8px 0 0;color:var(--muted);font-size:15px;max-width:560px}
+  .date-pill{background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:10px 14px;display:flex;gap:10px;align-items:center;box-shadow:var(--shadow);font-size:14px;font-weight:600;white-space:nowrap}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px var(--green-bg)}
+  /* stats */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+  @media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)} .brand h1{font-size:28px}}
+  .stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+  .stat label{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .stat strong{display:block;font-size:30px;line-height:1;margin:8px 0 4px;letter-spacing:-.02em}
+  .stat small{color:var(--muted);font-size:13px}
+  /* tabs */
+  .tabs{display:flex;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:6px;overflow:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:1;min-width:132px;border:0;background:transparent;border-radius:999px;padding:10px 14px;font-weight:700;font-size:14px;cursor:pointer;color:var(--muted);white-space:nowrap}
+  .tab.active{background:var(--text);color:var(--bg)}
+  @media(max-width:640px){.tabs{flex-wrap:wrap;border-radius:18px;overflow:visible}.tab{flex:1 1 44%;min-width:0;white-space:normal}}
+  @media(prefers-color-scheme: dark){.tab.active{background:var(--accent);color:#04201c}}
+  /* panels */
+  .panel{display:none;animation:fade .35s ease}
+  .panel.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @media(prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+  .grid2{display:grid;grid-template-columns:1.35fr .85fr;gap:16px;margin-top:16px}
+  @media(max-width:860px){.grid2{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+  .card h2{margin:0;font-size:18px;letter-spacing:-.02em}
+  .card h3{margin:0;font-size:15px}
+  .card p.desc{margin:6px 0 0;color:var(--muted);font-size:14px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .row.between{justify-content:space-between}
+  label.f{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}
+  input,select,textarea{width:100%;border:1.5px solid var(--border);background:var(--surface);color:var(--text);border-radius:12px;padding:11px 12px;font-size:15px;outline:none}
+  input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-light)}
+  .btn{border:0;border-radius:999px;padding:11px 18px;font-weight:700;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
+  .btn-primary{background:var(--accent);color:white}
+  .btn-primary:hover{background:var(--accent-dark)}
+  .btn-dark{background:var(--text);color:var(--bg)}
+  .btn-ghost{background:var(--surface-2);color:var(--text);border:1px solid var(--border)}
+  .btn-sm{padding:8px 12px;min-height:38px;font-size:13px}
+  .quick{background:linear-gradient(135deg,#0f766e,#134e4a);color:white;border-radius:18px;padding:18px}
+  .quick h2{color:white}.quick p{color:#ccfbf1;font-size:14px;margin:6px 0 0}
+  .quick input{background:white;color:#111;border-color:transparent}
+  .quick select{background:white;color:#111}
+  /* attendance list */
+  .member-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+  .member-row:last-child{border-bottom:0}
+  .avatar{width:42px;height:42px;border-radius:50%;background:var(--accent-light);color:var(--accent-dark);display:grid;place-items:center;font-weight:800;flex-shrink:0;font-size:14px}
+  @media(prefers-color-scheme: dark){.avatar{color:#5eead4}}
+  .member-info{flex:1;min-width:0}
+  .member-info strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .member-info span{font-size:13px;color:var(--muted)}
+  .seg{display:flex;background:var(--surface-2);border-radius:999px;padding:3px;gap:2px;flex-shrink:0}
+  .seg button{border:0;background:transparent;padding:7px 12px;border-radius:999px;font-weight:700;font-size:13px;cursor:pointer;min-height:36px;color:var(--muted)}
+  .seg button.on-P{background:var(--green);color:white}
+  .seg button.on-A{background:var(--red);color:white}
+  .seg button.on-L{background:var(--amber);color:white}
+  @media(max-width:560px){.member-row{flex-wrap:wrap}.seg{width:100%}.seg button{flex:1}}
+  .badge{display:inline-flex;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:700}
+  .b-P{background:var(--green-bg);color:var(--green)} .b-A{background:var(--red-bg);color:var(--red)} .b-L{background:var(--amber-bg);color:var(--amber)} .b-U{background:var(--surface-2);color:var(--muted)}
+  /* table */
+  .table-wrap{overflow:auto;border:1px solid var(--border);border-radius:14px;margin-top:14px}
+  table{width:100%;border-collapse:collapse;font-size:14px;min-width:620px}
+  th{text-align:left;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--surface-2);padding:12px}
+  td{padding:12px;border-top:1px solid var(--border);vertical-align:middle}
+  .bar{height:8px;background:var(--surface-2);border-radius:999px;overflow:hidden;min-width:90px}
+  .bar i{display:block;height:100%;background:var(--accent);border-radius:999px}
+  .dots{display:flex;gap:3px;flex-wrap:wrap;max-width:340px}
+  .d{width:10px;height:10px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border)}
+  .d.P{background:var(--green);border-color:var(--green)} .d.A{background:var(--red);border-color:var(--red)} .d.L{background:var(--amber);border-color:var(--amber)}
+  .empty{padding:28px;text-align:center;color:var(--muted);border:1.5px dashed var(--border);border-radius:14px;margin-top:14px}
+  .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:20px;background:#111827;color:white;padding:12px 16px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:92vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .note{font-size:13px;color:var(--muted);background:var(--surface-2);border-radius:12px;padding:12px 14px;margin-top:14px;line-height:1.6}
+  .note code{background:var(--surface);border:1px solid var(--border);padding:1px 6px;border-radius:6px;font-size:12px}
+  details{margin-top:14px} summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px}
+  pre{background:#0f172a;color:#e2e8f0;padding:14px;border-radius:12px;overflow:auto;font-size:12.5px;line-height:1.6}
+  .search{position:relative}.search input{padding-left:38px}.search::before{content:"⌕";position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:20px;color:var(--muted)}
+  .pill-filter{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .chip{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:8px 12px;font-weight:700;font-size:13px;cursor:pointer;min-height:38px}
+  .chip.active{background:var(--accent);color:white;border-color:var(--accent)}
+  footer{margin-top:28px;color:var(--muted);font-size:13px;text-align:center;line-height:1.7}
+
+  /* --- Login page --- */
+  #loginView{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px 16px}
+  .login-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:28px;box-shadow:var(--shadow);width:100%;max-width:400px;animation:fade .35s ease}
+  .login-card h1{margin:0;font-size:28px;letter-spacing:-.03em}
+  .login-card h1 span{color:var(--accent)}
+  .login-card p{color:var(--muted);font-size:14px;margin:8px 0 0}
+  .login-error{display:none;background:var(--red-bg);color:var(--red);border-radius:10px;padding:10px 12px;font-size:14px;font-weight:600;margin-top:14px}
+  .login-error.show{display:block}
+  .shake{animation:shake .3s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .demo-box{background:var(--surface-2);border-radius:12px;padding:12px 14px;margin-top:16px;font-size:13px;line-height:1.7}
+  /* --- Role gating: admin-only things are hidden unless body.is-admin --- */
+  .admin-only{display:none !important}
+  body.is-admin .admin-only{display:inline-flex !important}
+  body.is-admin .tab.admin-only{display:block !important}
+  .admin-only-block{display:none !important}
+  body.is-admin .admin-only-block{display:block !important}
+  .dashboard-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow);margin-bottom:16px}
+
+  .ya-ali{text-align:center;font-weight:800;font-size:19px;padding:16px 10px 4px;letter-spacing:.02em;color:var(--accent-dark)}
+  @media(prefers-color-scheme: dark){.ya-ali{color:var(--accent)}}
+  #loginView{min-height:calc(100vh - 44px)}
+  .events-msg{display:none;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;font-weight:600;margin-top:12px}
+  .events-msg.show{display:block}
+  .member-hero{background:linear-gradient(135deg,#0f766e,#134e4a);color:white;border-radius:18px;padding:22px}
+  .member-hero h2{color:white;margin:0;font-size:24px}
+  .member-hero p{color:#ccfbf1;margin:6px 0 0;font-size:14px}
+
+  .superadmin-only{display:none !important}
+  body.is-superadmin .superadmin-only{display:inline-flex !important}
+
+  .superadmin-only-block{display:none !important}
+  body.is-superadmin .superadmin-only-block{display:block !important}
+</style>
+
+<style id="fx-layer">
+  /* ===== GNREC FX: animated aurora light, glass, glow & motion (visual only) ===== */
+  html{scroll-behavior:smooth}
+  body{position:relative}
+  body::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;
+    background:
+      radial-gradient(42% 38% at 18% 22%, rgba(45,212,191,.34), transparent 65%),
+      radial-gradient(38% 34% at 82% 16%, rgba(250,204,21,.20), transparent 65%),
+      radial-gradient(46% 42% at 76% 84%, rgba(20,184,166,.30), transparent 65%),
+      radial-gradient(36% 32% at 24% 82%, rgba(59,130,246,.16), transparent 65%);
+    filter:blur(52px);opacity:.75;animation:fxAurora 17s ease-in-out infinite alternate}
+  @keyframes fxAurora{from{transform:translate3d(-2.5%,-1.5%,0) rotate(0deg) scale(1)}to{transform:translate3d(2.5%,2%,0) rotate(4deg) scale(1.09)}}
+  @media (prefers-color-scheme: dark){ body::before{opacity:.55} }
+
+  .ya-ali{font-size:21px;background:linear-gradient(90deg,var(--accent-dark),#d4a017,var(--accent),var(--accent-dark));
+    background-size:220% auto;-webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:fxShimmer 5.5s linear infinite, fxGlowPulse 3.2s ease-in-out infinite}
+  @keyframes fxShimmer{to{background-position:220% center}}
+  @keyframes fxGlowPulse{0%,100%{filter:drop-shadow(0 0 0 rgba(212,160,23,0))}50%{filter:drop-shadow(0 2px 9px rgba(212,160,23,.38))}}
+
+  .brand h1,.login-card h1{background:linear-gradient(92deg,var(--text) 15%,var(--accent) 48%,#d4a017 62%,var(--text) 92%);
+    background-size:230% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:fxShimmer 7s linear infinite}
+  .brand h1 span,.login-card h1 span{color:transparent}
+
+  .login-card{position:relative;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    animation:fxFloat 7s ease-in-out infinite, fxCardGlow 4.5s ease-in-out infinite;overflow:hidden}
+  .login-card::before{content:"";position:absolute;top:0;left:-70%;width:55%;height:3px;border-radius:99px;
+    background:linear-gradient(90deg,transparent,var(--accent),#d4a017,transparent);animation:fxTopLine 3.8s ease-in-out infinite}
+  @keyframes fxFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  @keyframes fxCardGlow{0%,100%{box-shadow:0 12px 42px rgba(15,118,110,.14),0 2px 8px rgba(0,0,0,.06)}50%{box-shadow:0 20px 58px rgba(15,118,110,.30),0 4px 14px rgba(0,0,0,.08)}}
+  @keyframes fxTopLine{0%{left:-70%}55%,100%{left:115%}}
+
+  .card,.stat,.date-pill{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .card{transition:transform .35s cubic-bezier(.2,.8,.25,1),box-shadow .35s,border-color .35s;animation:fxFadeUp .6s cubic-bezier(.2,.8,.25,1) both}
+  .card:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 18px 44px rgba(15,118,110,.18),0 3px 10px rgba(0,0,0,.06)}
+  .grid2 .card:nth-child(2){animation-delay:.09s}
+  .stat{transition:transform .3s cubic-bezier(.2,.8,.25,1),box-shadow .3s;animation:fxFadeUp .55s cubic-bezier(.2,.8,.25,1) both}
+  .stats .stat:nth-child(2){animation-delay:.06s}.stats .stat:nth-child(3){animation-delay:.12s}.stats .stat:nth-child(4){animation-delay:.18s}
+  .stat:hover{transform:translateY(-4px) scale(1.015);box-shadow:0 16px 38px rgba(15,118,110,.20)}
+  .stat strong{background:linear-gradient(92deg,var(--text),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+  @keyframes fxFadeUp{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
+  .panel.active{animation:fxFadeUp .45s cubic-bezier(.2,.8,.25,1) both}
+
+  .btn{transition:transform .22s cubic-bezier(.2,.8,.25,1),box-shadow .25s,background-position .35s,background-color .25s;will-change:transform}
+  .btn:hover{transform:translateY(-2px)}
+  .btn:active{transform:scale(.965)}
+  .btn-primary{position:relative;overflow:hidden;background:linear-gradient(115deg,var(--accent-dark),var(--accent) 45%,#14b8a6 70%,var(--accent-dark));background-size:220% auto;color:#fff}
+  .btn-primary:hover{background-position:right center;box-shadow:0 12px 30px rgba(15,118,110,.42)}
+  .btn-primary::after{content:"";position:absolute;top:0;left:-80%;width:45%;height:100%;transform:skewX(-22deg);
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transition:left .55s ease}
+  .btn-primary:hover::after{left:125%}
+  .btn-dark:hover{box-shadow:0 12px 28px rgba(0,0,0,.28)}
+  .btn-ghost:hover{border-color:var(--accent);box-shadow:0 8px 22px rgba(15,118,110,.16)}
+  .tab{transition:all .28s cubic-bezier(.2,.8,.25,1)}
+  .tab:hover{color:var(--text);transform:translateY(-1px)}
+  .tab.active{background:linear-gradient(115deg,var(--accent-dark),var(--accent));color:#fff;box-shadow:0 8px 20px rgba(15,118,110,.35)}
+
+  .quick{background:linear-gradient(130deg,#0f766e,#115e59,#0d9488,#134e4a);background-size:240% 240%;animation:fxPan 9s ease infinite}
+  @keyframes fxPan{0%,100%{background-position:0% 40%}50%{background-position:100% 60%}}
+
+  .member-row{transition:background .25s,transform .25s,padding-left .25s;border-radius:12px}
+  .member-row:hover{background:var(--surface-2);transform:translateX(4px)}
+  .avatar{background:linear-gradient(135deg,var(--accent-light),#99f6e4 55%,var(--accent));color:var(--accent-dark);
+    box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35),0 4px 12px rgba(15,118,110,.22);transition:transform .3s}
+  .member-row:hover .avatar{transform:scale(1.1) rotate(-4deg)}
+  .seg button{transition:all .22s cubic-bezier(.2,.8,.25,1)}
+  .seg button:hover{transform:scale(1.07);color:var(--text)}
+  .seg button.on-P{box-shadow:0 5px 16px rgba(22,163,74,.5)}
+  .seg button.on-A{box-shadow:0 5px 16px rgba(220,38,38,.45)}
+  .seg button.on-L{box-shadow:0 5px 16px rgba(217,119,6,.5)}
+  .badge{animation:fxPop .3s cubic-bezier(.2,.8,.25,1)}
+  @keyframes fxPop{from{transform:scale(.8);opacity:.4}to{transform:scale(1);opacity:1}}
+
+  input,select,textarea{transition:border-color .25s,box-shadow .25s}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent) !important;box-shadow:0 0 0 4px var(--accent-light),0 6px 18px rgba(15,118,110,.14);outline:none}
+  .dot{animation:fxDot 2.1s ease-out infinite}
+  @keyframes fxDot{0%{box-shadow:0 0 0 0 rgba(22,163,74,.45)}70%{box-shadow:0 0 0 8px rgba(22,163,74,0)}100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}}
+  .bar i{background:linear-gradient(90deg,var(--accent-dark),var(--accent),#2dd4bf,var(--accent));background-size:220% auto;animation:fxShimmer 3.4s linear infinite}
+  tbody tr{transition:background .22s}
+  tbody tr:hover{background:var(--surface-2)}
+  .d{transition:transform .2s}
+  .d:hover{transform:scale(1.35)}
+  .toast.show{animation:fxToast .38s cubic-bezier(.2,.9,.3,1.35)}
+  @keyframes fxToast{from{transform:translateX(-50%) translateY(18px) scale(.94)}to{transform:translateX(-50%) translateY(0) scale(1)}}
+  ::selection{background:var(--accent);color:#fff}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--accent),var(--accent-dark));border-radius:99px}
+  ::-webkit-scrollbar-track{background:transparent}
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+<div class="ya-ali">Ya Ali Madad</div>
+
+<div id="loginView">
+  <div class="login-card" id="loginCard">
+    <h1>GNREC Workers Attendance Portal</h1>
+    <p>Sign in to continue. Members: use the exact Full Name and Password the Admin set when registering you.</p>
+    <form id="loginForm">
+      <label class="f" for="loginUsername">Full Name</label>
+      <input id="loginUsername" autocomplete="username" placeholder="Your full name" required>
+      <label class="f" for="loginPassword">Password</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Your password" required>
+      <div class="login-error" id="loginError">Wrong Full Name or password. Please try again.</div>
+      <button class="btn btn-primary" id="loginBtn" type="submit" style="width:100%;margin-top:16px">Log in</button>
+    </form>
+    <div class="demo-box">Members: sign in with your exact Full Name and the Password given to you when you were registered.</div>
+  </div>
+</div>
+<div class="wrap" id="appView" style="display:none">
+  <header class="topbar">
+    <div class="brand">
+      <h1>GNREC Workers Attendance Portal</h1>
+      <p>Register members, mark daily attendance by name, and view daily, monthly &amp; annual reports — no domain or hosting needed. Just open this file in Chrome.</p>
+    </div>
+    <div class="date-pill"><span class="dot"></span><span id="todayLabel">Today</span></div>
+  </header>
+
+  <section class="dashboard-bar" aria-label="Dashboard">
+    <div><strong id="welcomeLabel">Dashboard</strong><br><span style="font-size:13px;color:var(--muted)" id="roleLabel"></span></div>
+    <div class="row">
+      <button class="btn btn-primary admin-only" id="btnRegister" type="button">Register a Member</button>
+      <button class="btn btn-dark admin-only" id="btnReport" type="button">Generate Report</button>
+      <button class="btn btn-ghost superadmin-only" id="btnAdmins" type="button">Admins</button>
+      <button class="btn btn-ghost" id="adminEventsBtn" type="button">Events</button>
+      <button class="btn btn-ghost" id="logoutBtn" type="button">Log out</button>
+    </div>
+  </section>
+
+
+  <div class="events-msg" id="adminEventsMsg">No current events available</div>
+
+  <section class="card" id="adminsPanel" style="display:none;margin-bottom:16px">
+    <h2>Admins</h2>
+    <p class="desc">Only the main admin can use this. Register a separate admin here with their own username (full name) and password — they will get the full management view, but they cannot create or remove admins.</p>
+    <form id="addAdminForm">
+      <label class="f" for="adminName">Admin username (full name) *</label>
+      <input id="adminName" placeholder="e.g. Sana Tariq" required>
+      <label class="f" for="adminPassword">Admin password *</label>
+      <input id="adminPassword" type="password" placeholder="Set a password for this admin" required>
+      <button class="btn btn-primary" type="submit" style="width:100%;margin-top:16px">+ Register admin</button>
+    </form>
+    <h3 style="margin-top:18px">Current admins</h3>
+    <div id="adminsList" style="margin-top:8px"></div>
+  </section>
+
+  <section class="stats" aria-label="Overview">
+    <div class="stat"><label>Total members</label><strong id="statMembers">0</strong><small>Registered in portal</small></div>
+    <div class="stat"><label>Present today</label><strong id="statPresent">0</strong><small id="statPresentSub">—</small></div>
+    <div class="stat"><label>Today's rate</label><strong id="statRate">—</strong><small>Present + leave ÷ total</small></div>
+    <div class="stat"><label>This month</label><strong id="statMonth">—</strong><small>Average attendance</small></div>
+  </section>
+
+  <nav class="tabs" aria-label="Sections">
+    <button class="tab active" data-tab="mark">✓ &nbsp;Mark Attendance</button>
+    <button class="tab" data-tab="members">👥 &nbsp;Members</button>
+    <button class="tab admin-only" data-tab="reports">📊 &nbsp;Reports</button>
+    <button class="tab" data-tab="help">⚙️ &nbsp;How it works</button>
+  </nav>
+
+  <!-- MARK -->
+  <section id="panel-mark" class="panel active">
+    <div class="grid2">
+      <div class="card">
+        <div class="row between">
+          <div><h2>Daily attendance</h2><p class="desc">Pick a date, then tap Present / Absent / Leave for each member.</p></div>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <div style="flex:1;min-width:180px"><label class="f" style="margin-top:0" for="markDate">Date</label><input type="date" id="markDate"></div>
+          <div style="flex:1;min-width:180px"><label class="f" style="margin-top:0" for="markSearch">Search member</label><div class="search"><input id="markSearch" placeholder="Search by name or group…"></div></div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn btn-ghost btn-sm" id="markAllPresent">Mark all present</button>
+          <button class="btn btn-ghost btn-sm" id="clearDay">Clear this day</button>
+          <span style="font-size:13px;color:var(--muted)" id="daySummary"></span>
+        </div>
+        <div id="markList"></div>
+        <div id="markEmpty" class="empty" style="display:none">No members match your search. Add a member on the right or in the Members tab.</div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="quick">
+          <h2>Quick mark by name</h2>
+          <p>Type a member's name and submit — exactly like a paper register, but instant.</p>
+          <form id="quickForm">
+            <label class="f" style="color:#ccfbf1;margin-top:16px" for="quickName">Member name</label>
+            <input id="quickName" list="nameList" placeholder="e.g. Ahmed Khan" autocomplete="off" required>
+            <datalist id="nameList"></datalist>
+            <div class="row" style="margin-top:10px">
+              <select id="quickStatus" style="flex:1"><option value="P">Present</option><option value="L">Leave</option><option value="A">Absent</option></select>
+              <button class="btn btn-dark" type="submit" style="flex:1;background:white;color:#0f766e">Submit →</button>
+            </div>
+            <p id="quickHint" style="font-size:13px;color:#a7f3d0;margin:10px 0 0;min-height:20px"></p>
+          </form>
+        </div>
+
+        <div class="card admin-only-block" id="registerCard">
+          <h2>Register a member</h2>
+          <p class="desc">Add someone once — they'll appear in every daily list and report.</p>
+          <form id="addForm">
+            <label class="f" for="newName">Full name *</label>
+            <input id="newName" placeholder="e.g. Fatima Noor" required>
+            <label class="f" for="newGroup">Class / Group / Team</label>
+            <input id="newGroup" placeholder="e.g. Class 11 — A">
+            <label class="f" for="newId">Roll / ID (optional)</label>
+            <input id="newId" placeholder="e.g. 11A-04">
+            <label class="f" for="newPassword">Password *</label>
+            <input id="newPassword" type="password" placeholder="Set a password for this member's login" required>
+            <p class="desc" style="margin-top:6px">The member will log in with their exact Full Name and this Password.</p>
+            <div class="superadmin-only-block" style="margin-top:12px">
+              <label style="display:flex;gap:10px;align-items:center;font-weight:700;font-size:14px;cursor:pointer">
+                <input type="checkbox" id="newIsAdmin" style="width:20px;height:20px;min-height:20px">
+                Make this member an admin
+              </label>
+              <p class="desc" style="margin-top:4px">Only you, the main admin, can see this option. Admins get the full management view but cannot create other admins.</p>
+            </div>
+            <button class="btn btn-primary" type="submit" style="width:100%;margin-top:16px">+ Register member</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MEMBERS -->
+  <section id="panel-members" class="panel">
+    <div class="card" style="margin-top:16px">
+      <div class="row between"><div><h2>All members</h2><p class="desc" id="membersCount"></p></div><button class="btn btn-ghost btn-sm" id="exportMembers">⬇ Export members CSV</button></div>
+      <div class="pill-filter" id="groupFilters"></div>
+      <div class="table-wrap"><table><thead><tr><th>Member</th><th>Group</th><th>Roll / ID</th><th>Overall</th><th>Rate</th><th></th></tr></thead><tbody id="membersBody"></tbody></table></div>
+      <div id="membersEmpty" class="empty" style="display:none">No members yet. Register your first member from the Mark Attendance tab.</div>
+      <div class="note">Starter data: this portal loads with 8 example members and sample attendance for this month so you can see the reports working. Use <b>Clear demo data</b> below when you're ready to start fresh — everything you add or mark is saved automatically in Chrome on this computer.</div>
+      <div class="row" style="margin-top:12px"><button class="btn btn-ghost btn-sm" id="clearDemo">Clear demo data</button><button class="btn btn-ghost btn-sm" id="resetDemo">Restore demo data</button></div>
+    </div>
+  </section>
+
+  <!-- REPORTS -->
+  <section id="panel-reports" class="panel">
+    <div class="card" style="margin-top:16px">
+      <h2>Reports</h2><p class="desc">Structured views of the same attendance data — switch between daily, monthly and annual.</p>
+      <div class="tabs" style="margin-top:14px;max-width:520px">
+        <button class="tab active" data-report="daily">Daily</button>
+        <button class="tab" data-report="monthly">Monthly</button>
+        <button class="tab" data-report="annual">Annual</button>
+      </div>
+
+      <div id="report-daily">
+        <div class="row" style="margin-top:14px"><div style="min-width:200px;flex:0 1 260px"><label class="f" style="margin-top:0">Report date</label><input type="date" id="dailyDate"></div><button class="btn btn-primary" id="dailyCsv">⬇ Download daily CSV</button></div>
+        <div id="dailySummary" style="margin-top:12px;font-weight:700"></div>
+        <div class="table-wrap"><table><thead><tr><th>Member</th><th>Group</th><th>Status</th></tr></thead><tbody id="dailyBody"></tbody></table></div>
+      </div>
+
+      <div id="report-monthly" style="display:none">
+        <div class="row" style="margin-top:14px"><div style="min-width:180px"><label class="f" style="margin-top:0">Month</label><input type="month" id="monthPick"></div><button class="btn btn-primary" id="monthlyCsv">⬇ Download monthly CSV</button></div>
+        <p class="desc" id="monthlySummary" style="margin-top:10px"></p>
+        <div class="table-wrap"><table><thead><tr><th>Member</th><th>Present</th><th>Leave</th><th>Absent</th><th>Days (• = day)</th><th>Rate</th></tr></thead><tbody id="monthlyBody"></tbody></table></div>
+      </div>
+
+      <div id="report-annual" style="display:none">
+        <div class="row" style="margin-top:14px"><div style="min-width:160px"><label class="f" style="margin-top:0">Year</label><select id="yearPick"></select></div><button class="btn btn-primary" id="annualCsv">⬇ Download annual CSV</button></div>
+        <div id="annualBars" style="margin-top:18px;display:grid;gap:10px"></div>
+        <div class="table-wrap"><table><thead><tr><th>Member</th><th>Present</th><th>Leave</th><th>Absent</th><th>Year rate</th><th></th></tr></thead><tbody id="annualBody"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HELP -->
+  <section id="panel-help" class="panel">
+    <div class="grid2">
+      <div class="card">
+        <h2>Run it locally — no hosting needed</h2>
+        <p class="desc">This portal is a single <b>index.html</b> file. That's the whole trick:</p>
+        <ol style="margin:12px 0 0;padding-left:20px;line-height:1.9;font-size:15px">
+          <li>Save this page's code as <code>index.html</code> on your computer.</li>
+          <li>Double-click it — it opens in Chrome like a website.</li>
+          <li>No domain, server, or internet is required for the core features.</li>
+          <li>To share it, send the file or put the folder on a USB / Google Drive.</li>
+        </ol>
+        <div class="note">✅ <b>About saving:</b> This file already saves automatically — every member you register and every Present / Absent / Leave you mark is stored in Chrome on this computer (<code>localStorage</code>), so it is still there when you close Chrome and reopen the file. No pasting or extra code needed. It only saves in this browser on this computer — to move it, use the CSV downloads.</div>
+      </div>
+      <div class="card">
+        <h2>Project structure</h2>
+        <pre>attendance-portal/
+└── index.html   ← everything in one file
+    ├── &lt;style&gt;  CSS: layout, cards,
+    │            animations, dark mode
+    ├── &lt;body&gt;   HTML: forms, tables,
+    │            tabs &amp; reports
+    └── &lt;script&gt; JS: register members,
+                 mark P / A / L, build
+                 daily / monthly /
+                 annual reports</pre>
+        <h3 style="margin-top:16px">How marking works</h3>
+        <p class="desc" style="margin-top:6px">Attendance is stored as <code style="background:var(--surface-2);padding:1px 6px;border-radius:6px">attendance[date][memberId] = "P" | "A" | "L"</code>. Every report is just a different way of counting that one object — daily reads one date, monthly loops a month, annual loops a year.</p>
+        <h3 style="margin-top:16px">Ideas to extend it</h3>
+        <ul style="margin:8px 0 0;padding-left:20px;line-height:1.9;font-size:14.5px;color:var(--muted)">
+          <li>Add login / admin PIN before marking</li>
+          <li>Add holidays so they're excluded from rates</li>
+          <li>Connect a Google Sheet or Firebase for multi-device sync</li>
+          <li>Add a printable monthly register view</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>Built with plain HTML, CSS &amp; JavaScript • Works offline in Chrome • P = Present &nbsp;·&nbsp; L = Leave &nbsp;·&nbsp; A = Absent</footer>
+</div>
+
+<div class="wrap" id="memberView" style="display:none">
+  <header class="topbar">
+    <div class="brand">
+      <h1>GNREC Workers Attendance Portal</h1>
+      <p>Your personal attendance dashboard.</p>
+    </div>
+    <div class="date-pill"><span class="dot"></span><span id="memberTodayLabel">Today</span></div>
+  </header>
+
+  <div class="member-hero">
+    <h2>Welcome, <span id="memberName">Member</span></h2>
+    <p id="memberMonthLabel">Your attendance for this month</p>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" id="memberEventsBtn" type="button" style="background:white;color:#0f766e">Events</button>
+      <button class="btn btn-ghost" id="memberLogoutBtn" type="button">Log out</button>
+    </div>
+    <div class="events-msg" id="memberEventsMsg" style="background:rgba(255,255,255,.14);border-color:transparent;color:white">No current events available</div>
+  </div>
+
+  <section class="stats" aria-label="My attendance this month" style="margin-top:16px">
+    <div class="stat"><label>Present days</label><strong id="memberPresentDays">—</strong><small>This month</small></div>
+    <div class="stat"><label>Average attendance</label><strong id="memberAverage">—</strong><small>Present + leave, this month</small></div>
+    <div class="stat"><label>Current date status</label><strong id="memberTodayStatus" style="font-size:22px;padding-top:6px">—</strong><small id="memberTodaySub">Today</small></div>
+    <div class="stat"><label>Leave / Absent</label><strong id="memberLeaveAbsent" style="font-size:22px;padding-top:6px">—</strong><small>This month</small></div>
+  </section>
+  <div class="note">This is your personal view only. Attendance is marked by the admin — if something looks wrong, please let the admin know.</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+  var $ = function(s){ return document.querySelector(s); };
+  var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  function iso(d){ var x=new Date(d); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }
+  function todayISO(){ return iso(new Date()); }
+  function initials(n){ return n.split(' ').map(function(w){return w[0];}).slice(0,2).join('').toUpperCase(); }
+  function esc(s){ return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+
+  var seedMembers = [
+    {id:'m1', name:'Ahmed Khan', group:'Class 11 — A', roll:'11A-01', password:'ahmed123'},
+    {id:'m2', name:'Fatima Noor', group:'Class 11 — A', roll:'11A-02', password:'fatima123'},
+    {id:'m3', name:'Ali Raza', group:'Class 11 — A', roll:'11A-03', password:'ali123'},
+    {id:'m4', name:'Ayesha Siddiqui', group:'Class 11 — B', roll:'11B-01', password:'ayesha123'},
+    {id:'m5', name:'Bilal Hussain', group:'Class 11 — B', roll:'11B-02', password:'bilal123'},
+    {id:'m6', name:'Zainab Tariq', group:'Class 11 — B', roll:'11B-03', password:'zainab123'},
+    {id:'m7', name:'Usman Malik', group:'Class 11 — A', roll:'11A-04', password:'usman123'},
+    {id:'m8', name:'Hira Shahid', group:'Class 11 — B', roll:'11B-04', password:'hira123'}
+  ];
+  var members = [], attendance = {}, nextId = 100, extraAdmins = [];
+
+  function seedAttendance(){
+    attendance = {};
+    var now = new Date(); var y = now.getFullYear(), m = now.getMonth();
+    // deterministic pattern so demo looks realistic but stable
+    for(var day=1; day<=now.getDate(); day++){
+      var d = new Date(y,m,day); if(d.getDay()===0) continue; // skip Sundays
+      var key = iso(d); attendance[key]={};
+      members.forEach(function(mem, idx){
+        var r = (day*7 + idx*3) % 10;
+        attendance[key][mem.id] = r===0 ? 'A' : (r===1 ? 'L' : 'P');
+      });
+    }
+    // also seed a bit of earlier months this year for annual report
+    for(var mm=0; mm<m; mm++){
+      var days = new Date(y, mm+1, 0).getDate();
+      for(var dd=1; dd<=days; dd+=2){
+        var d2=new Date(y,mm,dd); if(d2.getDay()===0) continue;
+        var k2=iso(d2); if(!attendance[k2]) attendance[k2]={};
+        members.forEach(function(mem, idx){
+          var r=(dd*5+idx*2+mm)%9;
+          attendance[k2][mem.id]= r===0?'A':(r===1?'L':'P');
+        });
+      }
+    }
+  }
+  function loadDemo(){ members = seedMembers.slice(); seedAttendance(); }
+  // --- Saving (fixed): data is stored in Chrome on this computer ---
+  var STORAGE_KEY = 'attendancePortal';
+  function save(){
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ members: members, attendance: attendance, nextId: nextId, extraAdmins: extraAdmins })); } catch(e) {}
+    cloudSave();
+  }
+
+  // --- Fully live shared data via Firebase Firestore (doc: portal/state) ---
+  // Every device reads/writes ONE shared copy, so attendance marked anywhere
+  // appears everywhere. localStorage above stays as an offline cache.
+  var EMBEDDED_DATA = {"members": [{"id": "m1", "name": "Arham Virani", "group": "Step 9th", "roll": "", "password": "arham123", "isAdmin": false}, {"id": "m2", "name": "Zuhayra", "group": "Step 8", "roll": "", "password": "zuhayra123", "isAdmin": false}, {"id": "m3", "name": "Anaya Nisar", "group": "", "roll": "", "password": "anaya123", "isAdmin": false}, {"id": "m4", "name": "Sameeha", "group": "Step 9", "roll": "", "password": "sameeha123", "isAdmin": false}, {"id": "m5", "name": "Manahil", "group": "Step 8", "roll": "", "password": "manahil123", "isAdmin": false}, {"id": "m6", "name": "Arsh Iqbal", "group": "Step 8", "roll": "", "password": "arsh123", "isAdmin": false}, {"id": "m7", "name": "Tehreem", "group": "Step 8", "roll": "", "password": "tehreem123", "isAdmin": false}, {"id": "m8", "name": "Ali Mohammad", "group": "", "roll": "", "password": "ali123", "isAdmin": false}, {"id": "m9", "name": "Nahyan", "group": "HRE 1", "roll": "", "password": "nahyan123", "isAdmin": false}, {"id": "m10", "name": "Alina Salik", "group": "Management", "roll": "", "password": "alina123", "isAdmin": false}, {"id": "m11", "name": "Faahhim", "group": "Step 8", "roll": "", "password": "faahhim123", "isAdmin": false}, {"id": "m12", "name": "Aroush Asmat", "group": "Step 9", "roll": "", "password": "aroush123", "isAdmin": false}, {"id": "m13", "name": "Zayan Imran", "group": "", "roll": "", "password": "zayan123", "isAdmin": false}], "attendance": {"2026-12-01": {"m1": "P", "m2": "P", "m3": "P", "m4": "P", "m5": "P", "m6": "A", "m7": "P", "m8": "P", "m9": "P", "m10": "P", "m11": "P", "m12": "P", "m13": "P"}, "2026-12-02": {"m1": "P", "m2": "P", "m3": "P", "m4": "P", "m5": "P", "m7": "A", "m8": "P", "m9": "P", "m10": "P", "m11": "A", "m12": "P", "m13": "P"}, "2026-12-03": {"m1": "P", "m2": "P", "m3": "A", "m4": "P", "m5": "A", "m9": "P", "m10": "P", "m11": "A", "m12": "P", "m13": "P"}, "2026-12-07": {"m1": "P", "m2": "P", "m4": "L", "m9": "P", "m12": "A"}}, "nextId": 100, "extraAdmins": []}; // Boss's exported portal data is baked in here before publishing
+  var cloudReady = false, cloudSaveTimer = null, applyingRemote = false, cloudRef = null;
+  function stateObj(){ return { members: members, attendance: attendance, nextId: nextId, extraAdmins: extraAdmins }; }
+  function cloudSave(){
+    if (!cloudReady || applyingRemote || !cloudRef) return;
+    clearTimeout(cloudSaveTimer);
+    cloudSaveTimer = setTimeout(function(){ try { cloudRef.set(stateObj()).catch(function(){}); } catch(e) {} }, 400);
+  }
+  function applyState(data){
+    if (!data || !Array.isArray(data.members) || typeof data.attendance !== 'object' || !data.attendance) return false;
+    members = data.members; attendance = data.attendance;
+    if (typeof data.nextId === 'number') nextId = data.nextId;
+    if (Array.isArray(data.extraAdmins)) extraAdmins = data.extraAdmins;
+    members.forEach(function(m){ if (!m.password) { m.password = m.name.split(' ')[0].toLowerCase() + '123'; } });
+    return true;
+  }
+  function initCloud(){
+    if (!window.firebase) return;
+    try {
+      firebase.initializeApp({
+        apiKey: 'AIzaSyAwwGK9dIrS_5wn6pQYUuq-fdE5iZCLdz8',
+        authDomain: 'gnrec-attendance.firebaseapp.com',
+        projectId: 'gnrec-attendance',
+        storageBucket: 'gnrec-attendance.firebasestorage.app',
+        messagingSenderId: '329108492245',
+        appId: '1:329108492245:web:2e2ee9ef0f30a2272bf75c'
+      });
+      cloudRef = firebase.firestore().collection('portal').doc('state');
+      cloudRef.onSnapshot(function(snap){
+        if (snap.exists) {
+          applyingRemote = true;
+          if (applyState(snap.data())) {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stateObj())); } catch(e) {}
+            renderAll(); restoreSession();
+          }
+          applyingRemote = false; cloudReady = true;
+        } else {
+          if (EMBEDDED_DATA && applyState(EMBEDDED_DATA)) { renderAll(); }
+          cloudReady = true; cloudSave();
+        }
+      }, function(err){ cloudReady = false; });
+    } catch(e) {}
+  }
+  function loadSaved(){
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      var data = JSON.parse(raw);
+      if (!data || !Array.isArray(data.members) || typeof data.attendance !== 'object' || !data.attendance) return false;
+      members = data.members; attendance = data.attendance;
+      if (typeof data.nextId === 'number') nextId = data.nextId;
+      if (Array.isArray(data.extraAdmins)) extraAdmins = data.extraAdmins;
+      return true;
+    } catch(e) { return false; }
+  }
+  // First open: seed the 8 demo members. Every later open: load what was saved.
+  if (!loadSaved()) { if (EMBEDDED_DATA && applyState(EMBEDDED_DATA)) { save(); } else { loadDemo(); save(); } }
+  initCloud();
+
+
+  // Migration: members saved before passwords existed get a default password (first name + 123, e.g. ahmed123)
+  members.forEach(function(m){ if (!m.password) { m.password = m.name.split(' ')[0].toLowerCase() + '123'; } });
+  // init dates
+  $('#todayLabel').textContent = new Date().toLocaleDateString(undefined,{weekday:'short', day:'numeric', month:'short', year:'numeric'});
+  $('#markDate').value = todayISO();
+  $('#dailyDate').value = todayISO();
+  $('#monthPick').value = todayISO().slice(0,7);
+  var yp = $('#yearPick'); var cy = new Date().getFullYear();
+  for(var yy=cy-1; yy<=cy+1; yy++){ var o=document.createElement('option'); o.value=yy; o.textContent=yy; if(yy===cy) o.selected=true; yp.appendChild(o); }
+
+  var toastTimer;
+  function toast(msg){ var t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove('show');},2600); }
+
+  function countsFor(dateKey){
+    var day = attendance[dateKey]||{}; var c={P:0,A:0,L:0,U:0};
+    members.forEach(function(m){ var v=day[m.id]; if(v) c[v]++; else c.U++; });
+    return c;
+  }
+  function memberTotals(filterFn){
+    var totals={};
+    members.forEach(function(m){ totals[m.id]={P:0,A:0,L:0}; });
+    Object.keys(attendance).forEach(function(k){
+      if(filterFn && !filterFn(k)) return;
+      var day=attendance[k];
+      members.forEach(function(m){ if(day[m.id]) totals[m.id][day[m.id]]++; });
+    });
+    return totals;
+  }
+  function rate(t){ var tot=t.P+t.A+t.L; return tot? Math.round((t.P+t.L)/tot*100) : null; }
+
+  function renderStats(){
+    $('#statMembers').textContent = members.length;
+    var c = countsFor(todayISO());
+    $('#statPresent').textContent = c.P + c.L;
+    $('#statPresentSub').textContent = c.P+' present · '+c.L+' leave · '+c.A+' absent today';
+    var marked = c.P+c.A+c.L;
+    $('#statRate').textContent = marked? Math.round((c.P+c.L)/members.length*100)+'%' : '—';
+    var mk = todayISO().slice(0,7);
+    var t = memberTotals(function(k){ return k.slice(0,7)===mk; });
+    var sumP=0,sumT=0; Object.keys(t).forEach(function(id){ sumP+=t[id].P+t[id].L; sumT+=t[id].P+t[id].A+t[id].L; });
+    $('#statMonth').textContent = sumT? Math.round(sumP/sumT*100)+'%' : '—';
+  }
+
+  function renderMark(){
+    var dateKey = $('#markDate').value || todayISO();
+    var q = ($('#markSearch').value||'').toLowerCase().trim();
+    var day = attendance[dateKey]||{};
+    var list = members.filter(function(m){ return !q || m.name.toLowerCase().indexOf(q)>-1 || (m.group||'').toLowerCase().indexOf(q)>-1; });
+    $('#markEmpty').style.display = list.length? 'none':'block';
+    $('#markList').innerHTML = list.map(function(m){
+      var v = day[m.id]||'';
+      return '<div class="member-row"><div class="avatar">'+esc(initials(m.name))+'</div>'
+        +'<div class="member-info"><strong>'+esc(m.name)+'</strong><span>'+esc(m.group||'—')+(m.roll?' · '+esc(m.roll):'')+'</span></div>'
+        +'<div class="seg" role="group" aria-label="Status for '+esc(m.name)+'">'
+        +'<button data-id="'+m.id+'" data-v="P" class="'+(v==='P'?'on-P':'')+'">Present</button>'
+        +'<button data-id="'+m.id+'" data-v="L" class="'+(v==='L'?'on-L':'')+'">Leave</button>'
+        +'<button data-id="'+m.id+'" data-v="A" class="'+(v==='A'?'on-A':'')+'">Absent</button></div></div>';
+    }).join('');
+    $$('#markList .seg button').forEach(function(b){
+      b.addEventListener('click', function(){
+        var dk=$('#markDate').value||todayISO();
+        if(!attendance[dk]) attendance[dk]={};
+        attendance[dk][b.getAttribute('data-id')] = b.getAttribute('data-v');
+        renderAll();
+      });
+    });
+    var c = countsFor(dateKey);
+    $('#daySummary').textContent = (c.P+c.L+c.A)+' of '+members.length+' marked · '+c.P+' P · '+c.L+' L · '+c.A+' A';
+    $('#nameList').innerHTML = members.map(function(m){ return '<option value="'+esc(m.name)+'">'; }).join('');
+  }
+
+  var groupFilter='All';
+  function renderMembers(){
+    var groups=['All'].concat(Array.from(new Set(members.map(function(m){return m.group||'No group';}))));
+    if(groups.indexOf(groupFilter)===-1) groupFilter='All';
+    $('#groupFilters').innerHTML = groups.map(function(g){ return '<button class="chip'+(g===groupFilter?' active':'')+'" data-g="'+esc(g)+'">'+esc(g)+'</button>'; }).join('');
+    $$('#groupFilters .chip').forEach(function(ch){ ch.addEventListener('click',function(){ groupFilter=ch.getAttribute('data-g'); renderMembers(); }); });
+    var totals = memberTotals(null);
+    var rows = members.filter(function(m){ return groupFilter==='All' || (m.group||'No group')===groupFilter; });
+    $('#membersCount').textContent = rows.length+' of '+members.length+' members shown';
+    $('#membersEmpty').style.display = members.length? 'none':'block';
+    $('#membersBody').innerHTML = rows.map(function(m){
+      var t=totals[m.id]; var r=rate(t);
+      return '<tr><td><strong>'+esc(m.name)+'</strong>'+(m.isAdmin?' <span class="badge b-P">Admin</span>':'')+'</td><td>'+esc(m.group||'—')+'</td><td>'+esc(m.roll||'—')+'</td>'
+        +'<td>'+t.P+' P · '+t.L+' L · '+t.A+' A</td>'
+        +'<td><div class="row" style="flex-wrap:nowrap"><div class="bar"><i style="width:'+(r||0)+'%"></i></div><b>'+(r===null?'—':r+'%')+'</b></div></td>'
+        +'<td><button class="btn btn-ghost btn-sm superadmin-only" data-promote="'+m.id+'">'+(m.isAdmin?'Remove Admin':'Make Admin')+'</button> <button class="btn btn-ghost btn-sm admin-only" data-del="'+m.id+'">Remove</button></td></tr>';
+    }).join('');
+    $$('[data-del]').forEach(function(b){ b.addEventListener('click',function(){
+      var id=b.getAttribute('data-del'); var mem=members.find(function(x){return x.id===id;});
+      members=members.filter(function(x){return x.id!==id;});
+      Object.keys(attendance).forEach(function(k){ delete attendance[k][id]; });
+      toast((mem?mem.name:'Member')+' removed'); renderAll();
+    }); });
+    $$('[data-promote]').forEach(function(b){ b.addEventListener('click',function(){
+      if(!currentUser || currentUser.role!=='superadmin'){ toast('Only the main admin can make a member an admin'); return; }
+      var id=b.getAttribute('data-promote'); var mem=members.find(function(x){return x.id===id;}); if(!mem) return;
+      mem.isAdmin = !mem.isAdmin;
+      toast(mem.name + (mem.isAdmin ? ' is now an admin' : ' is no longer an admin')); renderAll();
+    }); });
+  }
+
+  function statusBadge(v){ if(!v) return '<span class="badge b-U">Unmarked</span>'; var label={P:'Present',A:'Absent',L:'Leave'}[v]; return '<span class="badge b-'+v+'">'+label+'</span>'; }
+
+  function renderDaily(){
+    var dk=$('#dailyDate').value||todayISO(); var day=attendance[dk]||{}; var c=countsFor(dk);
+    $('#dailySummary').textContent = new Date(dk+'T12:00:00').toLocaleDateString(undefined,{weekday:'long', day:'numeric', month:'long', year:'numeric'})+' — '+c.P+' present, '+c.L+' leave, '+c.A+' absent, '+c.U+' unmarked';
+    $('#dailyBody').innerHTML = members.map(function(m){ return '<tr><td><strong>'+esc(m.name)+'</strong></td><td>'+esc(m.group||'—')+'</td><td>'+statusBadge(day[m.id])+'</td></tr>'; }).join('') || '<tr><td colspan="3">No members yet.</td></tr>';
+  }
+
+  function renderMonthly(){
+    var mk=$('#monthPick').value||todayISO().slice(0,7);
+    var parts=mk.split('-'); var y=+parts[0], mo=+parts[1];
+    var daysInMonth=new Date(y,mo,0).getDate();
+    var totals=memberTotals(function(k){ return k.slice(0,7)===mk; });
+    var totP=0,totT=0;
+    $('#monthlyBody').innerHTML = members.map(function(m){
+      var t=totals[m.id]; var r=rate(t); totP+=t.P+t.L; totT+=t.P+t.A+t.L;
+      var dots='';
+      for(var d=1; d<=daysInMonth; d++){ var key=mk+'-'+String(d).padStart(2,'0'); var v=(attendance[key]||{})[m.id]; dots+='<span class="d '+(v||'')+'" title="Day '+d+(v?': '+v:'')+'"></span>'; }
+      return '<tr><td><strong>'+esc(m.name)+'</strong><br><span style="color:var(--muted);font-size:12px">'+esc(m.group||'')+'</span></td><td>'+t.P+'</td><td>'+t.L+'</td><td>'+t.A+'</td><td><div class="dots">'+dots+'</div></td><td><b>'+(r===null?'—':r+'%')+'</b></td></tr>';
+    }).join('') || '<tr><td colspan="6">No members yet.</td></tr>';
+    $('#monthlySummary').textContent = 'Overall for '+new Date(y,mo-1,1).toLocaleDateString(undefined,{month:'long', year:'numeric'})+': '+(totT? Math.round(totP/totT*100)+'% attendance across all marked records.':'no records yet.');
+  }
+
+  function renderAnnual(){
+    var yr=String($('#yearPick').value||new Date().getFullYear());
+    var totals=memberTotals(function(k){ return k.slice(0,4)===yr; });
+    var monthNames=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var bars='';
+    for(var i=0;i<12;i++){
+      var mk=yr+'-'+String(i+1).padStart(2,'0');
+      var t=memberTotals(function(k){ return k.slice(0,7)===mk; });
+      var p=0,tt=0; Object.keys(t).forEach(function(id){ p+=t[id].P+t[id].L; tt+=t[id].P+t[id].A+t[id].L; });
+      var pct= tt? Math.round(p/tt*100):0;
+      bars+='<div class="row" style="flex-wrap:nowrap"><span style="width:36px;font-weight:700;font-size:13px">'+monthNames[i]+'</span><div class="bar" style="flex:1"><i style="width:'+pct+'%"></i></div><span style="width:86px;font-size:13px;color:var(--muted)">'+(tt? pct+'% · '+tt+' records':'no data')+'</span></div>';
+    }
+    $('#annualBars').innerHTML=bars;
+    $('#annualBody').innerHTML = members.map(function(m){
+      var t=totals[m.id]; var r=rate(t);
+      return '<tr><td><strong>'+esc(m.name)+'</strong></td><td>'+t.P+'</td><td>'+t.L+'</td><td>'+t.A+'</td><td><b>'+(r===null?'—':r+'%')+'</b></td><td><div class="bar"><i style="width:'+(r||0)+'%"></i></div></td></tr>';
+    }).join('') || '<tr><td colspan="6">No members yet.</td></tr>';
+  }
+
+  function renderReports(){ renderDaily(); renderMonthly(); renderAnnual(); }
+  function renderAll(){ save(); renderStats(); renderMark(); renderMembers(); renderReports(); }
+
+  // Tabs
+  $$('.tab[data-tab]').forEach(function(t){ t.addEventListener('click',function(){
+    $$('.tab[data-tab]').forEach(function(x){x.classList.remove('active');}); t.classList.add('active');
+    $$('.panel').forEach(function(p){p.classList.remove('active');});
+    $('#panel-'+t.getAttribute('data-tab')).classList.add('active');
+  }); });
+  $$('.tab[data-report]').forEach(function(t){ t.addEventListener('click',function(){
+    $$('.tab[data-report]').forEach(function(x){x.classList.remove('active');}); t.classList.add('active');
+    ['daily','monthly','annual'].forEach(function(k){ $('#report-'+k).style.display = k===t.getAttribute('data-report')? 'block':'none'; });
+  }); });
+
+  // Forms
+  $('#addForm').addEventListener('submit',function(e){ e.preventDefault();
+    if(!currentUser || (currentUser.role!=='admin' && currentUser.role!=='superadmin')){ toast('Only an admin can register members'); return; }
+    var name=$('#newName').value.trim(); if(!name) return;
+    var newPass = $('#newPassword').value;
+    if (!newPass) { toast('Please set a Password for this member'); return; }
+    var dup = members.some(function(m){ return m.name === name; });
+    if (dup) { toast('A member with this exact Full Name already exists'); return; }
+    var makeAdmin = (currentUser.role === 'superadmin') && $('#newIsAdmin') && $('#newIsAdmin').checked;
+    members.push({id:'m'+(nextId++), name:name, group:$('#newGroup').value.trim(), roll:$('#newId').value.trim(), password:newPass, isAdmin: !!makeAdmin});
+    e.target.reset(); toast(name+' registered'+(makeAdmin?' as admin':'')+' ✓'); renderAll(); renderAdminsList();
+  });
+  $('#quickForm').addEventListener('submit',function(e){ e.preventDefault();
+    var typed=$('#quickName').value.trim(); var status=$('#quickStatus').value; var dk=$('#markDate').value||todayISO();
+    var mem=members.find(function(m){ return m.name.toLowerCase()===typed.toLowerCase(); });
+    if(!mem){
+      // fuzzy: contains match
+      var cands=members.filter(function(m){ return m.name.toLowerCase().indexOf(typed.toLowerCase())>-1; });
+      if(cands.length===1) mem=cands[0];
+    }
+    if(!mem){ $('#quickHint').textContent='⚠ "'+typed+'" not found. Register them first (form below) or check the spelling.'; return; }
+    if(!attendance[dk]) attendance[dk]={};
+    attendance[dk][mem.id]=status;
+    $('#quickHint').textContent='✓ '+mem.name+' marked '+(status==='P'?'Present':status==='L'?'Leave':'Absent')+' for '+dk+'.';
+    $('#quickName').value=''; toast(mem.name+' marked ✓'); renderAll();
+  });
+  $('#markAllPresent').addEventListener('click',function(){ var dk=$('#markDate').value||todayISO(); if(!attendance[dk]) attendance[dk]={}; members.forEach(function(m){ attendance[dk][m.id]='P'; }); toast('Everyone marked present'); renderAll(); });
+  $('#clearDay').addEventListener('click',function(){ var dk=$('#markDate').value||todayISO(); delete attendance[dk]; toast('Cleared '+dk); renderAll(); });
+  $('#markDate').addEventListener('change',renderMark);
+  $('#markSearch').addEventListener('input',renderMark);
+  $('#dailyDate').addEventListener('change',renderDaily);
+  $('#monthPick').addEventListener('change',renderMonthly);
+  $('#yearPick').addEventListener('change',renderAnnual);
+  $('#clearDemo').addEventListener('click',function(){ members=[]; attendance={}; toast('Demo data cleared — start adding your members'); renderAll(); });
+  $('#resetDemo').addEventListener('click',function(){ loadDemo(); toast('Demo data restored'); renderAll(); });
+
+  function downloadCSV(filename, rows){
+    var csv=rows.map(function(r){ return r.map(function(c){ return '"'+String(c==null?'':c).replace(/"/g,'""')+'"'; }).join(','); }).join('\n');
+    var blob=new Blob([csv],{type:'text/csv'}); var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename; a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);},500);
+  }
+  $('#exportMembers').addEventListener('click',function(){ downloadCSV('members.csv',[['Name','Group','Roll / ID']].concat(members.map(function(m){return [m.name,m.group||'',m.roll||''];}))); });
+  $('#dailyCsv').addEventListener('click',function(){ var dk=$('#dailyDate').value||todayISO(); var day=attendance[dk]||{}; downloadCSV('attendance-'+dk+'.csv',[['Date','Name','Group','Status']].concat(members.map(function(m){return [dk,m.name,m.group||'', day[m.id]?({P:'Present',A:'Absent',L:'Leave'}[day[m.id]]):'Unmarked'];}))); toast('Daily CSV downloaded'); });
+  $('#monthlyCsv').addEventListener('click',function(){ var mk=$('#monthPick').value; var t=memberTotals(function(k){return k.slice(0,7)===mk;}); downloadCSV('attendance-'+mk+'.csv',[['Month','Name','Group','Present','Leave','Absent','Rate %']].concat(members.map(function(m){var x=t[m.id]; var r=rate(x); return [mk,m.name,m.group||'',x.P,x.L,x.A, r===null?'':r];}))); toast('Monthly CSV downloaded'); });
+  $('#annualCsv').addEventListener('click',function(){ var yr=String($('#yearPick').value); var t=memberTotals(function(k){return k.slice(0,4)===yr;}); downloadCSV('attendance-'+yr+'.csv',[['Year','Name','Group','Present','Leave','Absent','Rate %']].concat(members.map(function(m){var x=t[m.id]; var r=rate(x); return [yr,m.name,m.group||'',x.P,x.L,x.A, r===null?'':r];}))); toast('Annual CSV downloaded'); });
+
+
+  // ---------- Login: demo accounts stored in ONE object ----------
+  // Admin account only. Members are NOT stored here any more —
+  // member login is checked dynamically against the registered `members` list below.
+  var demoAccounts = {
+    main:   { username: 'Nahyan', passwordHash: '8a2ccf8f01cff8e69b36f548ba2eacf49164a320de8a607f3bf1ea4b98d4fbb1', role: 'superadmin', displayName: 'Nahyan' }
+  };
+  var currentUser = null;
+
+  // Properly iterate the demoAccounts object.
+  // `u` is defined HERE, at the top of each loop pass, before it is ever compared.
+
+  function sha256hex(str){
+    try {
+      if (window.crypto && crypto.subtle && window.TextEncoder) {
+        return crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)).then(function(buf){
+          return Array.from(new Uint8Array(buf)).map(function(b){ return b.toString(16).padStart(2, '0'); }).join('');
+        });
+      }
+    } catch(e) {}
+    return Promise.resolve(sha256js(str));
+  }
+// Compact pure-JS SHA-256 (fallback for contexts without crypto.subtle)
+  function sha256js(ascii){
+    function rr(value, amount){ return (value >>> amount) | (value << (32 - amount)); }
+    var mathPow = Math.pow, maxWord = mathPow(2, 32), result = '';
+    var words = [], asciiBitLength = ascii.length * 8;
+    var hash = sha256js.h = sha256js.h || [], k = sha256js.k = sha256js.k || [];
+    var primeCounter = k.length, isComposite = {};
+    for (var candidate = 2; primeCounter < 64; candidate++){
+      if (!isComposite[candidate]){
+        for (var i = 0; i < 313; i += candidate){ isComposite[i] = candidate; }
+        hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+        k[primeCounter++] = (mathPow(candidate, 1/3) * maxWord) | 0;
+      }
+    }
+    ascii += '\x80';
+    while (ascii.length % 64 - 56) ascii += '\x00';
+    for (var i = 0; i < ascii.length; i++){
+      var j = ascii.charCodeAt(i);
+      if (j >> 8) return ''; // non-ASCII without crypto.subtle: no match
+      words[i >> 2] |= j << ((3 - i) % 4) * 8;
+    }
+    words[words.length] = ((asciiBitLength / maxWord) | 0);
+    words[words.length] = asciiBitLength;
+    for (var j = 0; j < words.length;){
+      var w = words.slice(j, j += 16), oldHash = hash;
+      hash = hash.slice(0, 8);
+      for (var i = 0; i < 64; i++){
+        var w15 = w[i-15], w2 = w[i-2];
+        var a = hash[0], e = hash[4];
+        var temp1 = hash[7]
+          + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25))
+          + ((e & hash[5]) ^ ((~e) & hash[6]))
+          + k[i]
+          + (w[i] = (i < 16) ? w[i] : (
+              w[i-16]
+              + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3))
+              + w[i-7]
+              + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))
+            ) | 0);
+        var temp2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22))
+          + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+        hash = [(temp1 + temp2) | 0].concat(hash);
+        hash[4] = (hash[4] + temp1) | 0;
+      }
+      for (var i = 0; i < 8; i++){ hash[i] = (hash[i] + oldHash[i]) | 0; }
+    }
+    for (var i = 0; i < 8; i++){
+      for (var j = 3; j + 1; j--){
+        var b = (hash[i] >> (j * 8)) & 255;
+        result += ((b < 16) ? '0' : '') + b.toString(16);
+      }
+    }
+    return result;
+  }
+  function findAccount(fullName, password){
+    // 1) Admin: iterate the demoAccounts object. `u` is defined before it is compared.
+    for (var key in demoAccounts) {
+      if (!Object.prototype.hasOwnProperty.call(demoAccounts, key)) continue;
+      var u = demoAccounts[key];              // <-- u is defined first
+      if (u.username === fullName && u.password === password) {
+        return u;
+      }
+    }
+    // 2) Standalone admins registered from the Admins panel (main admin only creates these)
+    for (var j = 0; j < extraAdmins.length; j++) {
+      var a = extraAdmins[j];                 // <-- a is defined first
+      if (a.username === fullName && a.password === password) {
+        return { username: a.username, role: 'admin', displayName: a.username, memberId: null };
+      }
+    }
+    // 3) Members: dynamic check against the members the Admin registered.
+    //    Login only succeeds on an EXACT Full Name + Password match.
+    for (var i = 0; i < members.length; i++) {
+      var m = members[i];                     // <-- m is defined first
+      if (m.name === fullName && m.password && m.password === password) {
+        return { username: m.name, role: m.isAdmin ? 'admin' : 'member', displayName: m.name, memberId: m.id };
+      }
+    }
+    return null;
+  }
+
+  function applyRole(user){
+    currentUser = user;
+    document.body.classList.toggle('is-admin', user.role === 'admin' || user.role === 'superadmin');
+    document.body.classList.toggle('is-superadmin', user.role === 'superadmin');
+    $('#welcomeLabel').textContent = 'Welcome, ' + user.displayName;
+    $('#roleLabel').textContent = user.role === 'superadmin'
+      ? 'Logged in as the main admin — you can make a member an admin from the Members tab.'
+      : (user.role === 'admin' ? 'Logged in as admin — Register a Member and Generate Report are available.' : 'Logged in as member.');
+  }
+
+
+  function renderMemberDashboard(user){
+    var linked = null;
+    for (var i = 0; i < members.length; i++) {
+      if (members[i].id === user.memberId || members[i].name === user.displayName) { linked = members[i]; break; }
+    }
+    $('#memberName').textContent = user.displayName;
+    $('#memberTodayLabel').textContent = new Date().toLocaleDateString(undefined,{weekday:'short', day:'numeric', month:'short', year:'numeric'});
+    if (!linked) {
+      $('#memberPresentDays').textContent = '0';
+      $('#memberAverage').textContent = '—';
+      $('#memberTodayStatus').textContent = 'Unmarked';
+      $('#memberLeaveAbsent').textContent = '—';
+      return;
+    }
+    var mk = todayISO().slice(0,7);
+    var totals = memberTotals(function(k){ return k.slice(0,7) === mk; });
+    var t = totals[linked.id] || {P:0, A:0, L:0};
+    var r = rate(t);
+    $('#memberMonthLabel').textContent = 'Your attendance for ' + new Date().toLocaleDateString(undefined,{month:'long', year:'numeric'}) + ' · ' + linked.group;
+    $('#memberPresentDays').textContent = t.P;
+    $('#memberAverage').textContent = (r === null ? '—' : r + '%');
+    $('#memberLeaveAbsent').textContent = t.L + ' leave · ' + t.A + ' absent';
+    var todayVal = (attendance[todayISO()] || {})[linked.id];
+    $('#memberTodayStatus').textContent = todayVal ? ({P:'Present', A:'Absent', L:'Leave'}[todayVal]) : 'Unmarked';
+    $('#memberTodaySub').textContent = 'Today, ' + new Date().toLocaleDateString(undefined,{day:'numeric', month:'long', year:'numeric'});
+  }
+
+
+  // --- Remember me: the sign-in is kept on this device until Log out ---
+  var SESSION_KEY = 'attendancePortalSession';
+  function showUserView(user){
+    applyRole(user);
+    $('#loginView').style.display = 'none';
+    if (user.role === 'admin' || user.role === 'superadmin') {
+      $('#memberView').style.display = 'none';
+      $('#appView').style.display = 'block';
+    } else {
+      $('#appView').style.display = 'none';
+      renderMemberDashboard(user);
+      $('#memberView').style.display = 'block';
+    }
+  }
+  function restoreSession(){
+    if (currentUser) return;
+    var raw = null;
+    try { raw = localStorage.getItem(SESSION_KEY); } catch(e) {}
+    if (!raw) return;
+    var s = null;
+    try { s = JSON.parse(raw); } catch(e) { return; }
+    if (!s || !s.name) return;
+    var user = null;
+    for (var key in demoAccounts) {
+      if (!Object.prototype.hasOwnProperty.call(demoAccounts, key)) continue;
+      var u = demoAccounts[key];
+      if (u.username === s.name) { user = u; break; }
+    }
+    if (!user) {
+      for (var j = 0; j < extraAdmins.length; j++) {
+        if (extraAdmins[j].username === s.name) { user = { username: s.name, role: 'admin', displayName: s.name, memberId: null }; break; }
+      }
+    }
+    if (!user) {
+      for (var i = 0; i < members.length; i++) {
+        if (members[i].name === s.name) { user = { username: s.name, role: members[i].isAdmin ? 'admin' : 'member', displayName: s.name, memberId: members[i].id }; break; }
+      }
+    }
+    if (!user) { try { localStorage.removeItem(SESSION_KEY); } catch(e) {} return; }
+    showUserView(user);
+  }
+
+  async function doLogin(){
+    var username = $('#loginUsername').value.trim();
+    var password = $('#loginPassword').value;
+    var user = findAccount(username, password);
+    if (!user && username === demoAccounts.main.username) {
+      var h = await sha256hex(password);
+      if (h && h === demoAccounts.main.passwordHash) { user = demoAccounts.main; }
+    }
+    if (!user) {
+      $('#loginError').classList.add('show');
+      var card = $('#loginCard'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+      return;
+    }
+    $('#loginError').classList.remove('show');
+    showUserView(user);
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify({ name: user.username, role: user.role, memberId: user.memberId || null, displayName: user.displayName })); } catch(e) {}
+    toast('Welcome, ' + user.displayName + ' ✓');
+  }
+
+  function doLogout(){
+    try { localStorage.removeItem(SESSION_KEY); } catch(e) {}
+    currentUser = null;
+    document.body.classList.remove('is-admin');
+    document.body.classList.remove('is-superadmin');
+    $('#appView').style.display = 'none';
+    var mv = $('#memberView'); if (mv) mv.style.display = 'none';
+    $('#loginView').style.display = 'flex';
+    $('#loginPassword').value = '';
+  }
+
+  // The login button lives inside #loginForm, so submitting the form IS clicking Log in.
+  $('#loginForm').addEventListener('submit', function(e){ e.preventDefault(); doLogin(); });
+  $('#logoutBtn').addEventListener('click', doLogout);
+  $('#memberLogoutBtn').addEventListener('click', doLogout);
+  function showEvents(msgEl){ if (msgEl) { msgEl.classList.add('show'); msgEl.textContent = 'No current events available'; } }
+  $('#adminEventsBtn').addEventListener('click', function(){ showEvents($('#adminEventsMsg')); });
+  $('#memberEventsBtn').addEventListener('click', function(){ showEvents($('#memberEventsMsg')); });
+  $('#btnRegister').addEventListener('click', function(){
+    if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'superadmin')) return;
+    var tab = document.querySelector('.tab[data-tab="mark"]'); if (tab) tab.click();
+    var card = $('#registerCard'); if (card) { card.scrollIntoView({behavior:'smooth', block:'center'}); }
+    var input = $('#newName'); if (input) setTimeout(function(){ input.focus(); }, 350);
+  });
+  $('#btnReport').addEventListener('click', function(){
+    if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'superadmin')) return;
+    var tab = document.querySelector('.tab[data-tab="reports"]'); if (tab) tab.click();
+  });
+
+
+  function renderAdminsList(){
+    var rows = '<div class="member-row"><div class="member-info"><strong>Main Admin</strong><span>The main admin account · cannot be removed</span></div><span class="badge b-P">Main Admin</span></div>';
+    members.filter(function(m){ return m.isAdmin; }).forEach(function(m){
+      rows += '<div class="member-row"><div class="member-info"><strong>'+esc(m.name)+'</strong><span>Member promoted to admin</span></div><span class="badge b-P">Admin</span></div>';
+    });
+    extraAdmins.forEach(function(a){
+      rows += '<div class="member-row"><div class="member-info"><strong>'+esc(a.username)+'</strong><span>Admin registered from the Admins panel</span></div><button class="btn btn-ghost btn-sm" data-del-admin="'+a.id+'">Remove</button></div>';
+    });
+    $('#adminsList').innerHTML = rows;
+    $$('[data-del-admin]').forEach(function(b){ b.addEventListener('click', function(){
+      if (!currentUser || currentUser.role !== 'superadmin') { toast('Only the main admin can remove admins'); return; }
+      var id = b.getAttribute('data-del-admin');
+      extraAdmins = extraAdmins.filter(function(x){ return x.id !== id; });
+      toast('Admin removed'); renderAll(); renderAdminsList();
+    }); });
+  }
+  $('#btnAdmins').addEventListener('click', function(){
+    if (!currentUser || currentUser.role !== 'superadmin') return;
+    var panelEl = $('#adminsPanel');
+    var show = panelEl.style.display === 'none';
+    panelEl.style.display = show ? 'block' : 'none';
+    if (show) { renderAdminsList(); if (panelEl.scrollIntoView) panelEl.scrollIntoView({behavior:'smooth', block:'start'}); }
+  });
+  $('#addAdminForm').addEventListener('submit', function(e){ e.preventDefault();
+    if (!currentUser || currentUser.role !== 'superadmin') { toast('Only the main admin can register an admin'); return; }
+    var aname = $('#adminName').value.trim(); var apass = $('#adminPassword').value;
+    if (!aname || !apass) return;
+    var exists = members.some(function(m){ return m.name === aname; }) || extraAdmins.some(function(x){ return x.username === aname; });
+    if (exists) { toast('That name is already registered — use Make Admin for an existing member'); return; }
+    extraAdmins.push({id:'a'+(nextId++), username:aname, password:apass});
+    e.target.reset(); toast(aname+' registered as admin ✓'); renderAll(); renderAdminsList();
+  });
+
+  renderAll();
+  restoreSession();
+})();
+</script>
+</body>
+</html>
